@@ -26,3 +26,4 @@ Package.resolved
 *.jpeg
 *.png
 *.rtf
+!Resources/AppIcon-1024.png
