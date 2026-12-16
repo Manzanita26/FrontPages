@@ -2,7 +2,7 @@
 
 A small macOS menu bar app that downloads today's newspaper front pages as images, so macOS can use them as a Screen Saver slideshow.
 
-- Lives in the menu bar (newspaper icon); no Dock icon.
+- Lives in the menu bar (FrontPages icon); no Dock icon.
 - Downloads each selected paper's current cover once a day, at a time you choose (default 8:00 AM), into `~/Pictures/FrontPages/`, with a few retries later that day for covers that weren't published yet.
 - Ships with 30 major US papers enabled and a catalog of ~155 papers worldwide to pick from.
 - Browse papers by **region**, **country**, **city** or **political leaning**, then tick the ones you want. Selections from all four views combine.
@@ -91,6 +91,8 @@ Political leaning ratings from AllSides (allsides.com), used under CC BY-NC 4.0.
 2. **System Settings › Screen Saver**.
 3. Choose a slideshow style (e.g. *Shifting Tiles*, *Collage*, *Classic*…).
 4. Under **Source**, pick **Choose Folder…** and select `Pictures › FrontPages`.
+
+Apple's guide: [Use a screen saver on Mac](https://support.apple.com/guide/mac-help/use-a-screen-saver-mchl4b68853d/mac).
 
 ## Development
 
