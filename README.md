@@ -119,6 +119,10 @@ Notes:
 
 Without signing and notarization, other Macs will show a Gatekeeper warning and the login-item toggle may not work reliably.
 
+## Inspiration
+
+Inspired by **Scott Walker** (assistant managing editor of *The Birmingham News*), who in 2007 turned an old newspaper vending machine and a Mac mini into a display streaming daily front pages from the Newseum ([Cult of Mac](https://www.cultofmac.com/news/psycho-hack-mac-mini-becomes-custom-newspaper-vending-machine)).
+
 ## License
 
 MIT. See [LICENSE](LICENSE). The license covers this code only, not the newspaper images.
