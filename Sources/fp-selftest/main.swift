@@ -22,8 +22,49 @@ func exists(_ dir: URL, _ name: String) -> Bool { fm.fileExists(atPath: dir.appe
 
 print("Catalog")
 check(Set(Catalog.all.map(\.id)).count == Catalog.all.count, "paper IDs are unique")
+check(Catalog.all.count == 220, "catalog total is 220")
 check(Catalog.defaultIDs.count == 30, "30 default papers")
 check(Catalog.all.allSatisfy { Catalog.regions.contains($0.region) }, "every paper has a known region")
+do {
+    let byRegion = Dictionary(grouping: Catalog.all, by: \.region).mapValues(\.count)
+    let expectedRegions: [String: Int] = [
+        "North America": 108, "Latin America": 29, "Europe": 60,
+        "Middle East": 6, "Africa": 5, "Asia": 9, "Oceania": 3,
+    ]
+    check(byRegion == expectedRegions, "region counts match (NA 108 / LA 29 / EU 60 / ME 6 / AF 5 / AS 9 / OC 3)")
+    let kPapers = Catalog.all.filter { $0.id.hasPrefix("k_") }
+    check(kPapers.count == 63, "63 new Kiosko-primary (k_) papers")
+    check(kPapers.allSatisfy {
+        if case .kiosko(let ref) = $0.primarySource {
+            return !ref.country.isEmpty && !ref.slug.isEmpty && !$0.isDefault && $0.kioskoFallback == nil
+        }
+        return false
+    }, "every k_ paper is Kiosko-primary (non-default, non-empty country/slug)")
+    check(Catalog.all.filter { !$0.id.hasPrefix("k_") }.allSatisfy { $0.primarySource == .freedomForum },
+          "all non-k_ papers are Freedom Forum primary")
+    let fallbacks = Catalog.all.compactMap { p -> (Paper, KioskoRef)? in
+        guard let fb = p.kioskoFallback else { return nil }
+        return (p, fb)
+    }
+    check(fallbacks.count == 58, "58 existing Freedom Forum papers have a Kiosko fallback")
+    check(fallbacks.allSatisfy { $0.0.primarySource == .freedomForum && !$0.1.country.isEmpty && !$0.1.slug.isEmpty },
+          "every Kiosko fallback is on a Freedom Forum paper with non-empty country/slug")
+    let sampleDL = FrontPageDownloader()
+    check(sampleDL.kioskoURL(for: KioskoRef(country: "es", slug: "elpais"), date: "2026-12-18").absoluteString
+          == "https://img.kiosko.net/2026/12/18/es/elpais.750.jpg",
+          "Kiosko URL format matches YYYY/MM/DD/<country>/<slug>.750.jpg")
+    check(sampleDL.urls(for: "ny_nyt", date: "2026-12-18").map(\.absoluteString) == [
+        "https://d2dr22b2lm4tvw.cloudfront.net/ny_nyt/2026-12-18/front-page-large.jpg",
+        "https://img.kiosko.net/2026/12/18/us/newyork_times.750.jpg",
+    ], "Freedom Forum paper with fallback tries Freedom Forum then Kiosko for the same day")
+    check(sampleDL.urls(for: "k_es_elpais", date: "2026-12-18").map(\.absoluteString)
+          == ["https://img.kiosko.net/2026/12/18/es/elpais.750.jpg"],
+          "Kiosko-primary paper only tries Kiosko URL")
+    check(sampleDL.urls(for: "tx_dmnhn", date: "2026-12-18").map(\.absoluteString)
+          == ["https://d2dr22b2lm4tvw.cloudfront.net/tx_dmnhn/2026-12-18/front-page-large.jpg"],
+          "Freedom Forum paper without fallback tries Freedom Forum only")
+    check(FrontPageDownloader.userAgent.hasPrefix("FrontPages/1.1"), "User-Agent is FrontPages/1.1")
+}
 check(Catalog.byID["fl_times"]?.leaning == .centrist && Catalog.byID["ca_dn"]?.leaning == .centrist
       && Catalog.byID["nh_ul"]?.leaning == .centrist, "leaning tags corrected after AllSides check")
 check(Catalog.byID["nv_lvrj"] == nil && Catalog.byID["lux_lw"] == nil, "papers that stopped publishing are dropped")
@@ -179,9 +220,41 @@ if offline { print("(skipping live checks)") } else {
     // Whole run fails (unreachable host): nothing may be deleted.
     let d4 = tempDir(); defer { try? fm.removeItem(at: d4) }
     touch(d4, "ny_nyt_2026-10-01.jpg")
-    let dead = FrontPageDownloader(baseURL: URL(string: "http://127.0.0.1:9")!)
+    let dead = FrontPageDownloader(baseURL: URL(string: "http://127.0.0.1:9")!,
+                                   kioskoBaseURL: URL(string: "http://127.0.0.1:9")!)
     let s4 = await DailyJob.run(config: Config(enabled: ["ny_nyt"]), storage: Storage(root: d4), downloader: dead, now: today)
     check(s4.downloaded == 0 && exists(d4, "ny_nyt_2026-10-01.jpg") && s4.incomplete, "total failure keeps existing images and flags a retry")
+
+    print("Live download (Kiosko + fallback)")
+    func isSavedJPEG(_ dir: URL, id: String, date: String) -> Bool {
+        let file = dir.appendingPathComponent(FrontPageDownloader.fileName(id: id, date: date))
+        guard let data = try? Data(contentsOf: file), data.count > 10_000 else { return false }
+        return data[data.startIndex] == 0xFF && data[data.startIndex + 1] == 0xD8
+    }
+    let dk = tempDir(); defer { try? fm.removeItem(at: dk) }
+    let rElPais = await dl.download(id: "k_es_elpais", into: dk, now: today)
+    if case .downloaded(let date) = rElPais {
+        check(isSavedJPEG(dk, id: "k_es_elpais", date: date), "downloaded Kiosko-primary k_es_elpais JPEG for \(date)")
+        let againElPais = await dl.download(id: "k_es_elpais", into: dk, now: today)
+        check(againElPais == .alreadyHave(date: date), "second run for k_es_elpais does not re-download")
+    } else {
+        check(false, "k_es_elpais download: \(rElPais)")
+    }
+    let rTelegraph = await dl.download(id: "k_uk_daily_telegraph", into: dk, now: today)
+    if case .downloaded(let date) = rTelegraph {
+        check(isSavedJPEG(dk, id: "k_uk_daily_telegraph", date: date), "downloaded Kiosko-primary k_uk_daily_telegraph JPEG for \(date)")
+    } else {
+        check(false, "k_uk_daily_telegraph download: \(rTelegraph)")
+    }
+    // Exercise Kiosko fallback path: Freedom Forum host unreachable, real Kiosko host active.
+    let dfb = tempDir(); defer { try? fm.removeItem(at: dfb) }
+    let fallbackDL = FrontPageDownloader(baseURL: URL(string: "http://127.0.0.1:9")!)
+    let rFallback = await fallbackDL.download(id: "ny_nyt", into: dfb, now: today)
+    if case .downloaded(let date) = rFallback {
+        check(isSavedJPEG(dfb, id: "ny_nyt", date: date), "Freedom Forum failure fell back to Kiosko for ny_nyt (\(date))")
+    } else {
+        check(false, "ny_nyt Kiosko fallback download: \(rFallback)")
+    }
 }
 
 print(failures == 0 ? "\nAll checks passed." : "\n\(failures) check(s) FAILED.")

@@ -4,13 +4,14 @@ A small macOS menu bar app that downloads today's newspaper front pages as image
 
 - Lives in the menu bar (FrontPages icon); no Dock icon.
 - Downloads each selected paper's current cover once a day, at a time you choose (default 8:00 AM), into `~/Pictures/FrontPages/`, with a few retries later that day for covers that weren't published yet.
-- Ships with 30 major US papers enabled and a catalog of ~155 papers worldwide to pick from.
+- Ships with 30 major US papers enabled and a catalog of 220 papers worldwide to pick from (North America 108, Latin America 29, Europe 60, Middle East 6, Africa 5, Asia 9, Oceania 3).
 - Browse papers by **region**, **country**, **city** or **political leaning**, then tick the ones you want. Selections from all four views combine.
 - Keeps the folder to the current day's covers only (see [Daily cleanup](#daily-cleanup)).
+- Missing a paper you'd like to see? [Open a GitHub issue](https://github.com/Manzanita26/FrontPages/issues/new) to request it.
 
 ## Image source and copyright
 
-Cover images come from the [Freedom Forum "Today's Front Pages"](https://frontpages.freedomforum.org/) collection. They are meant for **personal use**. Each front page is the copyrighted work of its publisher; this project does not claim any rights to them and you should not redistribute them. This project is not affiliated with or endorsed by the Freedom Forum.
+Cover images come from the [Freedom Forum "Today's Front Pages"](https://frontpages.freedomforum.org/) collection and from [Kiosko.net](https://en.kiosko.net/), which provides additional papers and acts as a backup for papers available on both sites. They are meant for **personal use**. Each front page is the copyrighted work of its publisher; this project does not claim any rights to them and you should not redistribute them. This project is not affiliated with or endorsed by the Freedom Forum or Kiosko.net.
 
 The app is polite: one request per paper per day, with a descriptive User-Agent.
 
@@ -82,7 +83,7 @@ Political leaning ratings from AllSides (allsides.com), used under CC BY-NC 4.0.
 - **Unrated means AllSides has no rating for that exact outlet.** It does not mean the paper is neutral. State media (China Daily, People's Daily, Moskovskaya Pravda) are deliberately left Unrated because left/right labels do not fit them.
 - **Ratings are AllSides' judgments and may be disputed.** AllSides says for most of its ratings that it has "low or initial confidence". A rating describes an outlet's online news coverage, not a particular front page, and FrontPages does not second-guess it.
 - **Evidence is stored with the data.** For every tagged paper, `Sources/FrontPagesCore/LeaningData.swift` records the rating text as AllSides states it, the page URL, and the date it was checked. A paper's tag is derived from that record, so a tag cannot exist without its evidence. In Settings the rating is shown next to each paper, for example "Liberal (AllSides: Lean Left)".
-- **Last verified: October 28, 2026.** Of the 157 papers in the catalog, **22 are Liberal, 52 are Centrist, 5 are Conservative and 78 are Unrated**. AllSides updates ratings over time, so tags can go stale.
+- **Last verified: October 28, 2026.** Of the 220 papers in the catalog, **22 are Liberal, 52 are Centrist, 5 are Conservative and 141 are Unrated**. AllSides updates ratings over time, so tags can go stale.
 - **Contribute a correction** by [opening a GitHub issue](https://github.com/Manzanita26/FrontPages/issues/new) with the paper's ID (from `Catalog.swift`), the link to the AllSides page for that exact outlet, and what the page currently says.
 
 ## Use as a Screen Saver

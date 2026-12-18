@@ -13,6 +13,22 @@ public enum Leaning: String, Codable, CaseIterable, Hashable {
     }
 }
 
+/// Identifies a paper on Kiosko.net (`<country>/<slug>` in `https://img.kiosko.net/YYYY/MM/DD/<country>/<slug>.750.jpg`).
+public struct KioskoRef: Hashable {
+    public let country: String
+    public let slug: String
+
+    public init(country: String, slug: String) {
+        self.country = country
+        self.slug = slug
+    }
+}
+
+public enum CoverSource: Hashable {
+    case freedomForum
+    case kiosko(KioskoRef)
+}
+
 public struct Paper: Identifiable, Hashable {
     public let id: String
     public let name: String
@@ -20,8 +36,24 @@ public struct Paper: Identifiable, Hashable {
     public let country: String
     public let region: String
     public let isDefault: Bool
+    public let primarySource: CoverSource
+    public let kioskoFallback: KioskoRef?
     /// The ratings behind `leaning`. Empty means no source rated this exact outlet.
     public var evidence: [LeaningEvidence] = []
+
+    public init(id: String, name: String, city: String, country: String, region: String,
+                isDefault: Bool = false, primarySource: CoverSource = .freedomForum,
+                kioskoFallback: KioskoRef? = nil, evidence: [LeaningEvidence] = []) {
+        self.id = id
+        self.name = name
+        self.city = city
+        self.country = country
+        self.region = region
+        self.isDefault = isDefault
+        self.primarySource = primarySource
+        self.kioskoFallback = kioskoFallback
+        self.evidence = evidence
+    }
 
     /// Derived from `evidence`, so a tag can never exist without its sources; sources that disagree give Unrated.
     public var leaning: Leaning { LeaningEvidence.leaning(from: evidence) }

@@ -6,15 +6,31 @@ public enum DownloadResult: Equatable {
     case failed(String)
 }
 
+private final class NoRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        // Kiosko returns 302 for missing covers; refusing redirects lets us treat 302 directly as a miss.
+        completionHandler(nil)
+    }
+}
+
 public struct FrontPageDownloader {
+    public static let userAgent = "FrontPages/1.1 (personal screensaver downloader)"
+    private static let noRedirect = NoRedirectDelegate()
+
     public var baseURL: URL
+    public var kioskoBaseURL: URL
     public var session: URLSession
     /// How many days back to look if today's cover isn't published: today, -1, -2.
     public var maxFallbackDays = 2
 
     public init(baseURL: URL = URL(string: "https://d2dr22b2lm4tvw.cloudfront.net")!,
+                kioskoBaseURL: URL = URL(string: "https://img.kiosko.net")!,
                 session: URLSession = FrontPageDownloader.makeSession()) {
         self.baseURL = baseURL
+        self.kioskoBaseURL = kioskoBaseURL
         self.session = session
     }
 
@@ -34,6 +50,31 @@ public struct FrontPageDownloader {
         baseURL.appendingPathComponent(id).appendingPathComponent(date).appendingPathComponent("front-page-large.jpg")
     }
 
+    public func kioskoURL(for ref: KioskoRef, date: String) -> URL {
+        var u = kioskoBaseURL
+        for part in date.split(separator: "-") {
+            u = u.appendingPathComponent(String(part))
+        }
+        return u.appendingPathComponent(ref.country).appendingPathComponent("\(ref.slug).750.jpg")
+    }
+
+    /// Ordered cover URLs to try for `id` on `date` (YYYY-MM-DD).
+    public func urls(for id: String, date: String) -> [URL] {
+        guard let paper = Catalog.byID[id] else {
+            return [url(for: id, date: date)]
+        }
+        switch paper.primarySource {
+        case .freedomForum:
+            var list = [url(for: id, date: date)]
+            if let fallback = paper.kioskoFallback {
+                list.append(kioskoURL(for: fallback, date: date))
+            }
+            return list
+        case .kiosko(let ref):
+            return [kioskoURL(for: ref, date: date)]
+        }
+    }
+
     public static func fileName(id: String, date: String) -> String { "\(id)_\(date).jpg" }
 
     /// Downloads the newest available cover for one paper into `folder`.
@@ -46,18 +87,20 @@ public struct FrontPageDownloader {
             if let size = (try? dest.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > 0 {
                 return .alreadyHave(date: date)
             }
-            do {
-                var req = URLRequest(url: url(for: id, date: date))
-                req.setValue("FrontPages/1.0 (personal screensaver downloader)", forHTTPHeaderField: "User-Agent")
-                let (data, resp) = try await session.data(for: req)
-                guard let http = resp as? HTTPURLResponse else { lastError = "bad response"; continue }
-                // The CDN answers 403 (not 404) for covers that don't exist, so any non-200 is a miss.
-                guard http.statusCode == 200 else { lastError = "HTTP \(http.statusCode) for \(date)"; continue }
-                guard Self.looksLikeJPEG(data) else { lastError = "not a JPEG for \(date)"; continue }
-                try data.write(to: dest, options: .atomic)
-                return .downloaded(date: date)
-            } catch {
-                lastError = error.localizedDescription
+            for candidateURL in urls(for: id, date: date) {
+                do {
+                    var req = URLRequest(url: candidateURL)
+                    req.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
+                    let (data, resp) = try await session.data(for: req, delegate: Self.noRedirect)
+                    guard let http = resp as? HTTPURLResponse else { lastError = "bad response"; continue }
+                    // Freedom Forum returns 403 and Kiosko returns 302 or 404 for missing covers, so any non-200 is a miss.
+                    guard http.statusCode == 200 else { lastError = "HTTP \(http.statusCode) for \(date)"; continue }
+                    guard Self.looksLikeJPEG(data) else { lastError = "not a JPEG for \(date)"; continue }
+                    try data.write(to: dest, options: .atomic)
+                    return .downloaded(date: date)
+                } catch {
+                    lastError = error.localizedDescription
+                }
             }
         }
         return .failed(lastError)
