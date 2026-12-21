@@ -1,18 +1,38 @@
-# FrontPages v1.1 (Testing Build — Not Yet Released)
+FrontPages is a small macOS menu bar app that downloads today's newspaper front pages as images, so macOS can use them as a Screen Saver slideshow. Version 1.1 adds Kiosko.net as a second cover source and grows the catalog from 157 to 220 papers worldwide. You can browse by region, country, city or political leaning.
 
-> **Note:** This is a testing build of v1.1 and has not been publicly released yet.
+**Requires:** macOS 14 or newer.
 
-## What's new
+**Signed and notarized:** signed with a Developer ID (Louis Frisz) and notarized by Apple, so it opens with a normal double-click.
 
-- **Second cover source: [Kiosko.net](https://en.kiosko.net/).** FrontPages now fetches covers from both Freedom Forum and Kiosko.net.
-- **63 new papers added** (off by default), expanding the catalog from **157 to 220 papers worldwide**:
-  - North America: 108 (+3)
-  - Latin America: 29 (+16)
-  - Europe: 60 (+40)
-  - Middle East: 6 (+1)
-  - Africa: 5 (+3)
-  - Asia: 9
-  - Oceania: 3
-- **Kiosko backup for 58 existing papers:** Freedom Forum papers that also appear on Kiosko.net automatically fall back to Kiosko for the same day if Freedom Forum hasn't published today's cover yet, before falling back to yesterday's cover.
-- **Existing selections carried over:** `newspapers.json` format and all existing paper IDs are unchanged, so v1.0 selections continue working seamlessly. The 30 default papers are unchanged.
-- **Version bumped to 1.1** (`CFBundleShortVersionString` `1.1`, `CFBundleVersion` `2`, `FrontPages/1.1` User-Agent).
+**How to install:**
+1. Download FrontPages-1.1.zip and unzip it.
+2. If you have FrontPages 1.0, quit it from the menu bar, then replace it with the new app.
+3. Drag FrontPages to your Applications folder.
+4. Open it. It lives in the menu bar (FrontPages icon) and has no Dock icon.
+
+**How to use:**
+1. Pick sources.
+2. Download Now.
+3. Set Screensaver.
+
+Apple's guide: [Use a screen saver on Mac](https://support.apple.com/guide/mac-help/use-a-screen-saver-mchl4b68853d/mac).
+
+**What's new in 1.1:**
+1. **Kiosko.net as a second cover source.** FrontPages now gets covers from both Freedom Forum and [Kiosko.net](https://en.kiosko.net/).
+2. **63 new papers**, turned off by default, for a catalog of 220 papers worldwide:
+   - North America: 108 (+3)
+   - Latin America: 29 (+16)
+   - Europe: 60 (+40)
+   - Middle East: 6 (+1)
+   - Africa: 5 (+3)
+   - Asia: 9
+   - Oceania: 3
+3. **Kiosko backup for 58 existing papers.** If Freedom Forum hasn't posted today's cover yet, FrontPages tries the same day's cover on Kiosko.net before falling back to yesterday's.
+4. **Your selections carry over.** Your chosen papers and download time from 1.0 keep working, and the 30 default papers are unchanged.
+5. Missing a paper you'd like to see? [Open a GitHub issue](https://github.com/Manzanita26/FrontPages/issues/new) to request it.
+
+**SHA-256:** 7137a5233d2f7a2b557150dc0d915736664aa442d1d47b742eb9ad3f822ae8c2
+
+Cover images come from the Freedom Forum "Today's Front Pages" collection and Kiosko.net and are for personal use only. Each front page is the copyrighted work of its publisher.
+
+Political leaning ratings from AllSides (allsides.com), used under CC BY-NC 4.0.
